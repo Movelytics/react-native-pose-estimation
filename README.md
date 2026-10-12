@@ -24,7 +24,6 @@ model **bundled offline**, and unlocks exercise tracking (reps, form score,
 jumps) with an API key — same product contract as the PoseTracker web tracking
 endpoint.
 
-
 ## Why PoseTracker
 
 | Capability | Detail |
@@ -220,8 +219,8 @@ logs a warning. Prefer
 [`@pose-tracker/react-native-pose-estimation-light`](https://www.npmjs.com/package/@pose-tracker/react-native-pose-estimation-light)
 if you do not need offline MoveNet. Native MediaPipe is not in this SDK.
 
-**Who sees the “powered by PoseTracker” watermark?**  
-Keyless and free plans. Hidden for paid plans (developer / company / enterprise…).
+**Who sees the “Powered by PoseTracker” watermark?**  
+Keyless and free plans. It is a link to posetracker.com (`utm_medium=react-native`), opened with `Linking.openURL`. Hidden for paid plans (developer / company / enterprise…). Set `showWatermark={false}` to remove it.
 
 **How does Claude or Cursor integrate this SDK?**  
 Add the connector `https://mcp.posetracker.com/api/mcp`, sign in, and click Allow at `https://app.posetracker.com/oauth/authorize`. The agent writes the snippet on your account. Docs: https://docs.posetracker.com/ai/mcp-connector.
