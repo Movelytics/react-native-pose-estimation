@@ -8,6 +8,15 @@ Versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.8] — 2026-10-16
+
+### Documented
+
+- Several exercises in one tracking call. `camera_start` is still the only metered event, once per camera open. Calling `startExercise('squat')` then `startExercise('plank')` while the camera (or `processFrame`) stays open is the **same** call: the previous session ends, placement and counter restart, nothing is re-counted. Unmounting `WebViewPoseView`, a new camera open, or a new `warmupExternal()` session counts a new call.
+- No API change: `startExercise` / `stopExercise` keep the same signature and behavior. Existing apps need no code change.
+
+Shipped on both `@pose-tracker/react-native-pose-estimation` and `@pose-tracker/react-native-pose-estimation-light`.
+
 ## [0.3.7] — 2026-10-09
 
 ### Changed
