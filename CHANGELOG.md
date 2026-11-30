@@ -6,7 +6,7 @@ will be documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 Versions follow [SemVer](https://semver.org/).
 
-## [0.4.0] — 2026-12-01
+## [0.3.9] — 2026-12-01
 
 ### Added
 
