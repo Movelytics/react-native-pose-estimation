@@ -28,19 +28,20 @@ import { EngineLoader, type EngineLoadResult, type FileStore } from './engine/En
 import type { PoseRuntimeParts } from './runtime/RuntimeCache';
 import type { CustomExerciseDescriptor } from './engine/types';
 import type { PoseBackend, PoseInputFrame } from './backends/PoseBackend';
+import { type PoseTrackerNetNativeVariant } from './backends/posetrackernet/mapNative';
 import { type EngineChannel } from './engineChannel';
 import type { ExerciseConfig, SdkManifest } from './types/manifest';
 import type { ColdStartMode, PreloadOptions } from './types/preload';
 import type { SkeletonDefinition } from './types/skeleton';
 import type { ErrorEvent, PoseTrackerEventListener, PoseTrackerMode, PoseTrackerStatus } from './types/events';
-import type { Pose } from './types/pose';
+import { type Pose } from './types/pose';
 import { type ExternalFrame, type ExternalFrameResult } from './types/externalFrame';
 import type { AccelerationDiagnostics, AccelerationState } from './types/acceleration';
 import { type QualityState } from './quality/AdaptiveQualityController';
 import { type CapturePriority, type QualityChoice, type QualityProfile } from './quality/profiles';
 import { type ClassicMessageListener } from './events/classicMessage';
 import { type PoseTrackerFeatures, type ResolvedFeatures } from './types/features';
-import { type PoseModelAlias } from './models/poseModels';
+import { type PoseModelAlias, type PoseModelInfo } from './models/poseModels';
 /**
  * Inference backend selection:
  * - 'auto' (default) / 'webview': MoveNet SinglePose Lightning (17 keypoints,
@@ -51,8 +52,14 @@ import { type PoseModelAlias } from './models/poseModels';
  * - 'vision': Apple Vision (`VNDetectHumanBodyPoseRequest`) — iOS native
  *   builds only, explicit opt-in. No automatic fallback: an init failure
  *   surfaces as status 'error'.
+ * - 'native': the PoseTrackerNet native backend (native camera + model on the
+ *   CPU, at the camera's rate). Only with `model: 'posetrackernet'`, and only
+ *   in a development or production build that contains the SDK's native
+ *   module. `'auto'` already takes it when both hold; `'webview'` forces the
+ *   WebView. Where it is not available (Expo Go, another model) the WebView
+ *   runs instead, with no error. See docs/NATIVE_POSE_BACKENDS.md.
  */
-export type PreferredBackend = 'auto' | 'webview' | 'vision';
+export type PreferredBackend = 'auto' | 'webview' | 'vision' | 'native';
 export interface PoseTrackerClientOptions extends ConfigureOptions {
     /** Injectable for tests / custom hosts (takes precedence over `preferredBackend`). */
     backend?: PoseBackend;
@@ -71,6 +78,20 @@ export interface PoseTrackerClientOptions extends ConfigureOptions {
      * unused MoveNet weights. Prefer
      * `@pose-tracker/react-native-pose-estimation-light` if you do not need
      * offline MoveNet. Do not pass `{ features: { blazepose: true } }`.
+     *
+     * `posetrackernet` (aliases `posetrackernet-lite`, `posetrackernet-ultra`)
+     * selects **PoseTrackerNet**: 39 keypoints (the 17 COCO points first, same
+     * names and order as MoveNet, then 22 more). It **requires an API key and
+     * an internet connection** (no offline / embedded mode, also in this package): without a key the
+     * view shows a clear error and an `error` event (`invalid_token`) is
+     * emitted — there is no silent fallback to MoveNet. Pass the key to the
+     * client constructor / provider. See {@link getPoseModelInfo} for the
+     * licence notice.
+     *
+     * In a development or production build (not Expo Go) this model runs on the
+     * SDK's **native backend** (camera's rate) unless `preferredBackend` is
+     * `'webview'`. There, plain `posetrackernet` lets the SDK measure the phone
+     * and choose between lite and full; in the WebView it means lite.
      */
     model?: PoseModelAlias;
     /**
@@ -180,6 +201,8 @@ export declare class PoseTrackerClient {
     private featureGateReported;
     private keypointsSuppressionLogged;
     private readonly options;
+    /** `options.model` selects PoseTrackerNet (39 keypoints, online, API key). */
+    private readonly usesPoseTrackerNet;
     constructor(apiToken?: string, options?: PoseTrackerClientOptions);
     /** Backend selection — see {@link PreferredBackend}. */
     private createBackend;
@@ -259,6 +282,34 @@ export declare class PoseTrackerClient {
      * still injects bundled TF.js but the detector + weights load from CDN.
      */
     getRuntimeParts(): Promise<PoseRuntimeParts>;
+    /**
+     * Build + licence notice of the pose model the WebView loaded, when the
+     * model comes with one (PoseTrackerNet: name, version, variant, licence
+     * `notice` / `attribution` / `url` as granted by the API). Null for
+     * MoveNet / BlazePose, and until the model is loaded.
+     */
+    getPoseModelInfo(): PoseModelInfo | null;
+    /**
+     * What the PoseTrackerNet native core needs to start (used by the SDK's
+     * camera view on the native backend): the API key, the same API base as the
+     * `/api/sdk/configure` handshake, and the variant of the model alias
+     * (`auto` for plain `posetrackernet`). Without an API key it throws the
+     * same error as the WebView path and emits the same `error` event
+     * (`invalid_token`). The key is read at each camera mount, so a later
+     * `configure(apiToken)` + remount works.
+     */
+    getPoseTrackerNetNativeConfig(): {
+        apiKey: string;
+        apiBase: string;
+        variant: PoseTrackerNetNativeVariant;
+    };
+    /**
+     * PoseTrackerNet path of {@link getRuntimeParts}: a missing API key rejects
+     * with a clear error (and an `error` event) instead of throwing
+     * synchronously or falling back to MoveNet. Not cached on failure, so a
+     * later `configure(apiToken)` + remount works.
+     */
+    private loadPoseTrackerNetRuntime;
     /**
      * Load a custom skeleton overlay by Strapi `api_uuid`
      * (WebView `?skeleton=<uuid>`). Pass the result to

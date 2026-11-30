@@ -11,6 +11,10 @@
  * (AdaptiveChoice + crash-loop guard + live FPS downgrades).
  *
  * Requires peer `react-native-webview` (included in Expo Go).
+ *
+ * With `model: 'posetrackernet'` on the native backend (development or
+ * production build), this same component renders the native camera view
+ * instead of the WebView: see {@link NativePoseTrackerNetView}.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -26,6 +30,8 @@ import {
 
 import { usePoseTracker } from '../PoseTrackerProvider';
 import { WebViewPoseBackend } from '../backends/webview/WebViewPoseBackend';
+import { NativePoseTrackerNetBackend } from '../backends/posetrackernet/NativePoseTrackerNetBackend';
+import { NativePoseTrackerNetView } from './NativePoseTrackerNetView';
 import {
   buildPoseHtml,
   DEFAULT_LOADING_TEXT,
@@ -139,7 +145,22 @@ export interface WebViewPoseViewProps {
   children?: React.ReactNode;
 }
 
+/**
+ * The SDK's camera component. It renders the WebView runtime, or the native
+ * camera view when the client runs PoseTrackerNet on the native backend
+ * (same props, same events).
+ */
 export function WebViewPoseView(props: WebViewPoseViewProps): React.ReactElement {
+  const { client } = usePoseTracker();
+  // The backend never changes during the life of a client: the branch is stable.
+  const backend = client.getBackend();
+  if (backend instanceof NativePoseTrackerNetBackend) {
+    return <NativePoseTrackerNetView {...props} backend={backend} />;
+  }
+  return <WebViewRuntimeView {...props} />;
+}
+
+function WebViewRuntimeView(props: WebViewPoseViewProps): React.ReactElement {
   const { client, manifest } = usePoseTracker();
   const backend = client.getBackend();
   const webviewMod = useMemo(() => getReactNativeWebView(), []);

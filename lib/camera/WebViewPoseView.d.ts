@@ -11,6 +11,10 @@
  * (AdaptiveChoice + crash-loop guard + live FPS downgrades).
  *
  * Requires peer `react-native-webview` (included in Expo Go).
+ *
+ * With `model: 'posetrackernet'` on the native backend (development or
+ * production build), this same component renders the native camera view
+ * instead of the WebView: see {@link NativePoseTrackerNetView}.
  */
 import React from 'react';
 import { type StyleProp, type ViewStyle } from 'react-native';
@@ -91,4 +95,9 @@ export interface WebViewPoseViewProps {
     }) => void;
     children?: React.ReactNode;
 }
+/**
+ * The SDK's camera component. It renders the WebView runtime, or the native
+ * camera view when the client runs PoseTrackerNet on the native backend
+ * (same props, same events).
+ */
 export declare function WebViewPoseView(props: WebViewPoseViewProps): React.ReactElement;

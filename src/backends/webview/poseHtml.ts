@@ -9,6 +9,10 @@
  * BlazePose (`parts.modelKind === 'blazepose'`): bundled TF.js stays inline;
  * `@tensorflow-models/pose-detection` is loaded from CDN. MoveNet graph
  * artifacts are omitted from the HTML (they remain in the npm package).
+ *
+ * PoseTrackerNet (`parts.modelKind === 'posetrackernet'`): online only. No
+ * TF.js, no MoveNet in the HTML; the page runtime imports LiteRT.js from the
+ * CDN and fetches the model from the PoseTracker API (`window.__PT_PTN`).
  */
 
 import { Platform } from 'react-native';
@@ -26,7 +30,7 @@ import type { SkeletonDefinition } from '../../types/skeleton';
 import { POSETRACKER_LOGO_DATA_URL } from './brandAssets';
 
 /** Bumped on every assembler-path change — appears in WebView diag logs. */
-export const POSE_HTML_BUILD = '20260921-offlineBlazeposeCdn';
+export const POSE_HTML_BUILD = '20261129-posetrackernet';
 
 /** Default boot overlay copy (WebView `loading_message` parity). */
 export const DEFAULT_LOADING_TEXT = 'AI Loading';
@@ -37,7 +41,11 @@ export const WATERMARK_URL =
 
 export interface PoseHtmlOptions {
   facingMode?: 'user' | 'environment';
-  /** Min keypoint score for the in-page skeleton. Default 0.25. */
+  /**
+   * Min keypoint score for the in-page skeleton. Default 0.25.
+   * PoseTrackerNet: its own rule is 0.7 (a keypoint under it has score 0);
+   * this option only counts when it is higher than 0.7.
+   */
   minScore?: number;
   /**
    * getUserMedia resolution hint. Defaults follow the adaptive quality
@@ -180,6 +188,13 @@ function escapeScript(js: string): string {
   return js.replace(/<\/script/gi, '<\\/script');
 }
 
+/**
+ * JSON for an inline <script>: `<` is escaped so no value can close the tag.
+ */
+function scriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
 function escapeAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
@@ -203,6 +218,7 @@ export function buildPoseHtml(parts: PoseRuntimeParts, options?: PoseHtmlOptions
   const watermarkOn = coldStart === 'full' && (options?.showWatermark ?? true);
   const debugHud = !!options?.debugHud;
   const isBlazePose = parts.modelKind === 'blazepose' || parts.modelId === 'blazepose';
+  const isPoseTrackerNet = parts.modelKind === 'posetrackernet';
   const modelId = parts.modelId ?? (isBlazePose ? 'blazepose' : 'movenet-singlepose-lightning');
   const modelKind = parts.modelKind ?? (isBlazePose ? 'blazepose' : 'movenet-graph');
   const config = JSON.stringify({
@@ -237,7 +253,8 @@ export function buildPoseHtml(parts: PoseRuntimeParts, options?: PoseHtmlOptions
      * identical to the pre-experiment path. Soft-cap is off when the host
      * opts into capturePriority=quality (sharp preview over FPS).
      */
-    inferFrameSkip: isAndroid
+    // PoseTrackerNet never skips: its next picture goes in as soon as a pose is done.
+    inferFrameSkip: isAndroid && !isPoseTrackerNet
       ? (isBlazePose ? ANDROID_INFER_FRAME_SKIP_BLAZEPOSE : ANDROID_INFER_FRAME_SKIP)
       : 0,
     preprocessPath: isAndroid ? ANDROID_PREPROCESS_PATH : 'imagebitmap',
@@ -250,9 +267,19 @@ export function buildPoseHtml(parts: PoseRuntimeParts, options?: PoseHtmlOptions
     ? `<script src="${escapeAttr(parts.poseDetectionScriptUrl)}"></script>`
     : '';
 
-  const modelJson = isBlazePose ? null : parts.modelJson;
-  const weightsB64 = isBlazePose ? null : parts.weightsB64;
-  const pipelineWasmB64 = isBlazePose ? null : parts.pipelineWasmB64;
+  const noGraph = isBlazePose || isPoseTrackerNet;
+  const modelJson = noGraph ? null : parts.modelJson;
+  const weightsB64 = noGraph ? null : parts.weightsB64;
+  const pipelineWasmB64 = noGraph ? null : parts.pipelineWasmB64;
+  const tfjsWasmB64 = isPoseTrackerNet ? null : parts.tfjsWasmB64;
+
+  // PoseTrackerNet only: API endpoint + key for the model grant. Emitted in a
+  // global of its own (the page runtime reads it once and clears it) — not in
+  // __PT_CONFIG, and not at all for the other models.
+  const poseTrackerNetGlobal =
+    isPoseTrackerNet && parts.poseTrackerNet
+      ? `;window.__PT_PTN=${scriptJson(parts.poseTrackerNet)}`
+      : '';
 
   return [
     '<!DOCTYPE html><html><head><meta charset="utf-8" />',
@@ -285,8 +312,9 @@ export function buildPoseHtml(parts: PoseRuntimeParts, options?: PoseHtmlOptions
     ';window.__PT_MODEL_KIND=', JSON.stringify(modelKind),
     ';window.__PT_MODEL_JSON=', JSON.stringify(modelJson),
     ';window.__PT_WEIGHTS_B64=', JSON.stringify(weightsB64),
-    ';window.__PT_WASM_B64=', JSON.stringify(parts.tfjsWasmB64),
+    ';window.__PT_WASM_B64=', JSON.stringify(tfjsWasmB64),
     ';window.__PT_PIPELINE_WASM_B64=', JSON.stringify(pipelineWasmB64),
+    poseTrackerNetGlobal,
     ';</script>',
     '<script>', escapeScript(parts.runtimeJs), '</script>',
     '<script>document.getElementById("wm-link").addEventListener("click",function(e){e.preventDefault();if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage){window.ReactNativeWebView.postMessage(JSON.stringify({type:"posetracker_open_url",url:this.href}));}});</script>',

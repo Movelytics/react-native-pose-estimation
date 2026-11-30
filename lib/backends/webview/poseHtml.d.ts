@@ -9,19 +9,27 @@
  * BlazePose (`parts.modelKind === 'blazepose'`): bundled TF.js stays inline;
  * `@tensorflow-models/pose-detection` is loaded from CDN. MoveNet graph
  * artifacts are omitted from the HTML (they remain in the npm package).
+ *
+ * PoseTrackerNet (`parts.modelKind === 'posetrackernet'`): online only. No
+ * TF.js, no MoveNet in the HTML; the page runtime imports LiteRT.js from the
+ * CDN and fetches the model from the PoseTracker API (`window.__PT_PTN`).
  */
 import type { CapturePriority } from '../../quality/profiles';
 import type { PoseRuntimeParts } from '../../runtime/RuntimeCache';
 import type { SkeletonDefinition } from '../../types/skeleton';
 /** Bumped on every assembler-path change — appears in WebView diag logs. */
-export declare const POSE_HTML_BUILD = "20260921-offlineBlazeposeCdn";
+export declare const POSE_HTML_BUILD = "20261129-posetrackernet";
 /** Default boot overlay copy (WebView `loading_message` parity). */
 export declare const DEFAULT_LOADING_TEXT = "AI Loading";
 /** Freemium watermark. Paid plans hide the element; the URL itself does not change. */
 export declare const WATERMARK_URL = "https://www.posetracker.com/?utm_source=watermark&utm_medium=react-native";
 export interface PoseHtmlOptions {
     facingMode?: 'user' | 'environment';
-    /** Min keypoint score for the in-page skeleton. Default 0.25. */
+    /**
+     * Min keypoint score for the in-page skeleton. Default 0.25.
+     * PoseTrackerNet: its own rule is 0.7 (a keypoint under it has score 0);
+     * this option only counts when it is higher than 0.7.
+     */
     minScore?: number;
     /**
      * getUserMedia resolution hint. Defaults follow the adaptive quality

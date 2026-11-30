@@ -6,7 +6,34 @@ will be documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 Versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] — 2026-12-01
+
+### Added
+
+- Optional pose model **PoseTrackerNet**: `options.model = 'posetrackernet'` (aliases `'posetrackernet-lite'`, `'posetrackernet-ultra'`). 39 keypoints: the 17 COCO keypoints first, with the same names, order, fields and coordinates as MoveNet, then 22 more (heels, big toes, neck, trunk front and back, shoulder line).
+- It needs an API key (free plan included) and an internet connection. No offline mode yet, also in the offline package: nothing of it is embedded. Without a key the SDK reports "PoseTrackerNet needs an API key and an internet connection…" (view error + `error` event `invalid_token`); it never falls back to MoveNet silently.
+- A keypoint appears from a score of 0.7; once shown it stays down to 0.5, so that it does not blink; a keypoint that is not shown has `score: 0`. The movement engine receives the same 17 keypoints as with MoveNet.
+- PoseTrackerNet has its own default skeleton in the WebView (`POSETRACKERNET_SKELETON_DEFINITION`); custom skeletons still win. MoveNet keeps its skeleton.
+- New exports: `POSETRACKERNET_KEYPOINT_NAMES`, `POSETRACKERNET_EXTRA_KEYPOINT_NAMES`, `PoseTrackerNetKeypointName`, `PoseTrackerNetExtraKeypointName`, `POSETRACKERNET_SKELETON_DEFINITION`, `POSETRACKERNET_LICENSE_NOTICE`, `POSETRACKERNET_ATTRIBUTION`, `POSETRACKERNET_NEEDS_API_KEY_MESSAGE`, `isPoseTrackerNetModel`, `client.getPoseModelInfo()` (licence notice granted with the model).
+
+- **Native backend for PoseTrackerNet.** In a development or production build (not Expo Go), `model: 'posetrackernet'` now runs in native code at the camera's rate instead of in the WebView. Measured on a Samsung Galaxy A13 (low-end Android): about 29.6 pictures per second natively over ten minutes (phone warm, processor slowed down by the system from the fifth minute), against 14 to 15 in the WebView (about 11 on the same warm phone). Android is measured on a phone; iOS compiles but has not been run on an iPhone yet.
+- Nothing to change in an app: `WebViewPoseView` renders the native camera view on this backend, with the same props (`position`, `drawSkeleton`, `skeletonDef`, `skeletonUuid`, `showWatermark`, `loadingText`, `onPose`, placement zone) and the same events and keypoints (39, the 17 COCO first, normalized over the displayed picture, mirrored for the front camera). Exercises work the same: the movement engine receives the 17 keypoints.
+- `preferredBackend` gains `'native'`. `'auto'` (default) and `'native'` use the native backend when the native module is in the app binary, the WebView otherwise with no error (Expo Go, builds without the native code). `'webview'` forces the WebView. MoveNet, BlazePose and Apple Vision are unchanged.
+- The model is still delivered by the PoseTracker API at every camera start: API key and internet connection required, no offline mode for this model (MoveNet remains the embedded offline model of the offline package). Without a key: the same `invalid_token` error as in the WebView.
+- **Different default variant on the native backend:** plain `'posetrackernet'` lets the SDK measure the phone and choose Lite or Ultra (and 2 or 4 threads), remember it, and step down or up while running. In the WebView plain `'posetrackernet'` still means lite. `'posetrackernet-lite'` / `'posetrackernet-ultra'` force one network on both.
+- New values: `AccelerationState` `'native-cpu'`, `InferenceRuntime` `'native'`, delegate `'xnnpack'`; `PoseModelInfo` gains `backend` (`'webview'` | `'native'`), `inputSize`, `threads`, and `accelerator` can be `'cpu'`.
+- New exports: `NativePoseTrackerNetBackend`, `isNativePoseTrackerNetBackend`, `NATIVE_POSETRACKERNET_BACKEND_NAME`, `isPoseTrackerNetNativeAvailable`, `choosePoseTrackerNetBackend`, `forgetPoseTrackerNetNativeSetup`, `poseTrackerNetNativeVariant`, `poseFromNativePayload`, `errorEventFromNative`, `nativeSkeletonSpec`, `client.getPoseTrackerNetNativeConfig()`, and their types (`PoseTrackerNetNativeSetupInfo`, `PoseTrackerNetNativeStats`, …).
+- On the native backend the adaptive camera quality of the WebView does not apply (no `quality_changed`, no `performance_warning` from it): the native code follows the real rate itself. The set-up and the rate are read on the backend (`getSetupInfo()`, `getStats()`, `setOnSetup`, `setOnStats`).
+- Limits of the native backend: live camera only (`source="video"` / `"image"`, `processFrame` and `warmupExternal` need `preferredBackend: 'webview'`); `keypoint_angles` of a custom skeleton is not drawn; a change of `position` restarts the camera and fetches the model again.
+- Native code added to the packages: an Android library (`android/`, LiteRT 1.4.0, CameraX) and PoseTrackerNet sources in the `PoseTrackerVision` pod (TensorFlowLiteSwift 2.17.0, iOS 15.1). They are linked by default in development / production builds. To leave them out of an app: `POSETRACKER_NATIVE_POSETRACKERNET=0` at build time, or `"posetracker": { "nativePoseTrackerNet": false }` in the app's `package.json`.
+
+### Changed
+
+- The `PoseTrackerVision` pod is now linked on iOS in every development / production build (before: only with `react-native-vision-camera`), because it carries the PoseTrackerNet native backend; its minimum iOS version is then 15.1. The Apple Vision plugin is still compiled only with `react-native-vision-camera`. Opting out of the native backend restores the previous linking.
+- `KeypointName` now also includes the 22 PoseTrackerNet names. `CocoKeypointName` and `COCO_KEYPOINT_NAMES` are unchanged. Code that builds an exhaustive `Record<KeypointName, …>` must add the new names or switch to `CocoKeypointName`.
+- MoveNet stays the default: same keypoints, same events, same bundled model. BlazePose is unchanged.
+
+On both `@pose-tracker/react-native-pose-estimation` and `@pose-tracker/react-native-pose-estimation-light`.
 
 ## [0.3.8] — 2026-10-16
 

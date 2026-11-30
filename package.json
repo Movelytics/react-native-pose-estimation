@@ -1,6 +1,6 @@
 {
   "name": "@pose-tracker/react-native-pose-estimation",
-  "version": "0.3.8",
+  "version": "0.4.0",
   "description": "PoseTracker is a real-time pose estimation SDK and API for fitness and rehab apps. It runs MoveNet on-device on React Native, iOS, Android and the web. Keypoints are free. An optional API key adds rep counting, joint angles and a form score.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -11,6 +11,9 @@
     "src",
     "!src/backends/webview/bundledRuntimeAssets.js",
     "assets",
+    "android",
+    "!android/build",
+    "!android/.cxx",
     "ios",
     "PoseTrackerVision.podspec",
     "react-native.config.js",
@@ -25,6 +28,7 @@
     "fetch-model": "node scripts/fetch-model.mjs",
     "build:runtime-payload": "node scripts/build-runtime-payload.mjs",
     "deploy:runtime-payload": "node scripts/build-runtime-payload.mjs --deploy",
+    "sync:posetrackernet-native": "node scripts/sync-posetrackernet-native.mjs",
     "prepack": "npm run build",
     "pack:dry": "npm pack --dry-run"
   },

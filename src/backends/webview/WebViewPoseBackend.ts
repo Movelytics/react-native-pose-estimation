@@ -23,6 +23,7 @@ import type {
 } from '../../types/acceleration';
 import type { PoseTrackerEvent } from '../../types/events';
 import type { ExternalFrame } from '../../types/externalFrame';
+import type { PoseModelInfo } from '../../models/poseModels';
 
 export type WebViewPoseMessage =
   | {
@@ -95,6 +96,8 @@ export type WebViewPoseMessage =
       step?: 'accessing_webcam' | 'loading_media' | 'loading_pose_model' | 'ready';
     }
   | { type: 'warning'; message: string; code?: string }
+  /** PoseTrackerNet only: build + licence of the model the API granted. */
+  | ({ type: 'model_info' } & PoseModelInfo)
   | { type: 'diag'; message: string }
   | { type: 'error'; message: string; code?: string };
 
@@ -184,6 +187,7 @@ export class WebViewPoseBackend implements PoseBackend {
   private frameSeq = 0;
   private readonly pendingFrames = new Map<number, PendingFrame>();
   private lastPose: Pose | null = null;
+  private poseModelInfo: PoseModelInfo | null = null;
   private inferenceTimesMs: number[] = [];
   private medianInferenceMs: number | null = null;
   private glRenderer: string | null = null;
@@ -238,6 +242,14 @@ export class WebViewPoseBackend implements PoseBackend {
 
   getLastPose(): Pose | null {
     return this.lastPose;
+  }
+
+  /**
+   * Build + licence notice of the model the page loaded, when the model
+   * comes with one (PoseTrackerNet). Null for MoveNet / BlazePose.
+   */
+  getPoseModelInfo(): PoseModelInfo | null {
+    return this.poseModelInfo;
   }
 
   setOnPose(handler: ((pose: Pose, inferenceTimeMs: number) => void) | undefined): void {
@@ -365,6 +377,34 @@ export class WebViewPoseBackend implements PoseBackend {
       const err = new Error(msg.message);
       for (const w of this.readyWaiters) w.reject(err);
       this.readyWaiters = [];
+      return;
+    }
+
+    if (msg.type === 'model_info') {
+      const license = msg.license ?? { name: null, notice: '', attribution: null, url: null };
+      this.poseModelInfo = {
+        modelId: msg.modelId,
+        name: msg.name,
+        version: msg.version ?? null,
+        variant: msg.variant ?? null,
+        precision: msg.precision ?? null,
+        accelerator: msg.accelerator ?? null,
+        keypoints: msg.keypoints,
+        backend: 'webview',
+        license: {
+          name: license.name ?? null,
+          notice: license.notice ?? '',
+          attribution: license.attribution ?? null,
+          url: license.url ?? null,
+        },
+      };
+      this.onDiagnostic?.(
+        `[posetracker] pose model ${msg.name} ${msg.version ?? '?'} ` +
+          `${msg.variant ?? '?'}/${msg.precision ?? '?'} on ${msg.accelerator ?? '?'} ` +
+          `(${msg.keypoints} keypoints) — licence: ${license.notice}` +
+          (license.attribution ? ` Credit: "${license.attribution}".` : '') +
+          (license.url ? ` ${license.url}` : ''),
+      );
       return;
     }
 

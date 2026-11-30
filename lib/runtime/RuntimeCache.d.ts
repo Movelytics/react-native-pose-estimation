@@ -14,6 +14,7 @@
  *   offline afterwards.
  * - `purge()` on revocation signals.
  */
+import type { PoseTrackerNetRuntimeConfig } from '../models/poseModels';
 import type { PoseRuntimeDescriptor } from '../types/manifest';
 import { type FileStore } from '../engine/EngineLoader';
 /** Decoded, ready-to-inject runtime parts. */
@@ -40,9 +41,14 @@ export interface PoseRuntimeParts {
      * bundled MoveNet. `blazepose` loads pose-detection from CDN.
      */
     modelId?: string;
-    modelKind?: 'movenet-graph' | 'blazepose';
+    modelKind?: 'movenet-graph' | 'blazepose' | 'posetrackernet';
     /** CDN URL for `@tensorflow-models/pose-detection` UMD (BlazePose only). */
     poseDetectionScriptUrl?: string | null;
+    /**
+     * PoseTrackerNet only (online, API key): what the page needs to fetch the
+     * model. In memory only — never written to this cache or any storage.
+     */
+    poseTrackerNet?: PoseTrackerNetRuntimeConfig | null;
 }
 export interface RuntimeCacheProgress {
     part: string;

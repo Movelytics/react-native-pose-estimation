@@ -18,6 +18,7 @@ import type { Pose } from '../../types/pose';
 import type { AccelerationDiagnostics, AccelerationState, DiagnosticListener } from '../../types/acceleration';
 import type { PoseTrackerEvent } from '../../types/events';
 import type { ExternalFrame } from '../../types/externalFrame';
+import type { PoseModelInfo } from '../../models/poseModels';
 export type WebViewPoseMessage = {
     type: 'ready';
     backend: string;
@@ -106,7 +107,11 @@ export type WebViewPoseMessage = {
     type: 'warning';
     message: string;
     code?: string;
-} | {
+}
+/** PoseTrackerNet only: build + licence of the model the API granted. */
+ | ({
+    type: 'model_info';
+} & PoseModelInfo) | {
     type: 'diag';
     message: string;
 } | {
@@ -186,6 +191,7 @@ export declare class WebViewPoseBackend implements PoseBackend {
     private frameSeq;
     private readonly pendingFrames;
     private lastPose;
+    private poseModelInfo;
     private inferenceTimesMs;
     private medianInferenceMs;
     private glRenderer;
@@ -209,6 +215,11 @@ export declare class WebViewPoseBackend implements PoseBackend {
     /** Model warm in the attached page (basic or full cold-start). */
     isWarm(): boolean;
     getLastPose(): Pose | null;
+    /**
+     * Build + licence notice of the model the page loaded, when the model
+     * comes with one (PoseTrackerNet). Null for MoveNet / BlazePose.
+     */
+    getPoseModelInfo(): PoseModelInfo | null;
     setOnPose(handler: ((pose: Pose, inferenceTimeMs: number) => void) | undefined): void;
     setOnReady(handler: WebViewPoseBackendOptions['onReady']): void;
     setOnStats(handler: WebViewPoseBackendOptions['onStats']): void;

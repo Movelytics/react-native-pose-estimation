@@ -17,6 +17,7 @@
 
 import { sha256 } from 'js-sha256';
 
+import type { PoseTrackerNetRuntimeConfig } from '../models/poseModels';
 import type { PoseRuntimeDescriptor } from '../types/manifest';
 import {
   createMemoryFileStore,
@@ -58,9 +59,14 @@ export interface PoseRuntimeParts {
    * bundled MoveNet. `blazepose` loads pose-detection from CDN.
    */
   modelId?: string;
-  modelKind?: 'movenet-graph' | 'blazepose';
+  modelKind?: 'movenet-graph' | 'blazepose' | 'posetrackernet';
   /** CDN URL for `@tensorflow-models/pose-detection` UMD (BlazePose only). */
   poseDetectionScriptUrl?: string | null;
+  /**
+   * PoseTrackerNet only (online, API key): what the page needs to fetch the
+   * model. In memory only — never written to this cache or any storage.
+   */
+  poseTrackerNet?: PoseTrackerNetRuntimeConfig | null;
 }
 
 export interface RuntimeCacheProgress {

@@ -1,0 +1,63 @@
+// PoseTrackerNet native backend of the PoseTracker React Native SDK (Android).
+//
+// Two source trees:
+//   src/main                    the React Native wrapper (module, view manager, camera view, overlay)
+//   generated/posetrackernet    the PoseTrackerNet Android core, vendored by
+//                               scripts/sync-posetrackernet-native.mjs (never edited by hand)
+//
+// The dependency versions come from the core (generated/posetrackernet/core.gradle).
+
+apply from: 'generated/posetrackernet/core.gradle'
+
+def core = ext.posetrackernetCore
+def hostExt = { name, fallback -> rootProject.ext.has(name) ? rootProject.ext.get(name) : fallback }
+
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+  namespace 'com.posetracker.rn.posetrackernet'
+  // CameraX of the core needs a recent compileSdk: never lower than the core's own.
+  compileSdk Math.max(hostExt('compileSdkVersion', core.compileSdk) as int, core.compileSdk as int)
+  ndkVersion hostExt('ndkVersion', core.ndk)
+
+  defaultConfig {
+    minSdk Math.max(hostExt('minSdkVersion', core.minSdk) as int, core.minSdk as int)
+    consumerProguardFiles 'generated/posetrackernet/consumer-rules.pro'
+  }
+
+  // generated/posetrackernet/cpp/xnnpack_shim.c: the XNNPACK delegate with an explicit thread count.
+  externalNativeBuild {
+    cmake {
+      path file('generated/posetrackernet/cpp/CMakeLists.txt')
+      version core.cmake
+    }
+  }
+
+  sourceSets {
+    main {
+      java.srcDirs += ['generated/posetrackernet/java']
+    }
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+  kotlinOptions {
+    jvmTarget = '17'
+  }
+}
+
+dependencies {
+  // Version given by the React Native Gradle plugin of the host app.
+  implementation 'com.facebook.react:react-android'
+
+  // The core's own dependencies (same artifacts and versions as its build.gradle.kts).
+  implementation "com.google.ai.edge.litert:litert:${core.litert}"
+  implementation "androidx.camera:camera-core:${core.camerax}"
+  implementation "androidx.camera:camera-camera2:${core.camerax}"
+  implementation "androidx.camera:camera-lifecycle:${core.camerax}"
+  // The wrapper's preview view.
+  implementation "androidx.camera:camera-view:${core.camerax}"
+}

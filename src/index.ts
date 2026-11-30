@@ -44,12 +44,26 @@ export {
   ONLINE_POSE_DETECTION_VERSION,
   defaultPoseDetectionCdnUrl,
   resolvePoseModel,
+  // PoseTrackerNet (optional model, online, API key)
+  POSETRACKERNET_ATTRIBUTION,
+  POSETRACKERNET_KEYPOINT_COUNT,
+  POSETRACKERNET_LICENSE_NOTICE,
+  POSETRACKERNET_LITERT_VERSION,
+  POSETRACKERNET_MIN_SCORE,
+  POSETRACKERNET_MODEL_PATH,
+  POSETRACKERNET_NEEDS_API_KEY_MESSAGE,
+  isPoseTrackerNetModel,
+  poseTrackerNetEndpoint,
+  poseTrackerNetVariant,
 } from './models/poseModels';
 export type {
   PoseModelAlias,
   PoseModelKind,
   ResolvePoseModelOptions,
   ResolvedPoseModel,
+  PoseModelInfo,
+  PoseTrackerNetRuntimeConfig,
+  PoseTrackerNetVariant,
 } from './models/poseModels';
 
 // Orchestrator + React layer
@@ -73,7 +87,10 @@ export type {
   SkeletonDefinition,
   SkeletonLinesStyle,
 } from './types/skeleton';
-export { DEFAULT_SKELETON_DEFINITION } from './types/skeleton';
+export {
+  DEFAULT_SKELETON_DEFINITION,
+  POSETRACKERNET_SKELETON_DEFINITION,
+} from './types/skeleton';
 export { fetchSkeletonDefinition, SkeletonFetchError } from './api/skeleton';
 export type { FetchSkeletonOptions } from './api/skeleton';
 export { PoseTrackerProvider, usePoseTracker } from './PoseTrackerProvider';
@@ -98,6 +115,41 @@ export {
 } from './backends/webview/poseHtml';
 export type { PoseHtmlOptions } from './backends/webview/poseHtml';
 export { POSETRACKER_LOGO_DATA_URL } from './backends/webview/brandAssets';
+
+// PoseTrackerNet native backend (development / production builds; chosen by
+// `model: 'posetrackernet'` with preferredBackend 'auto' or 'native').
+// The camera component stays WebViewPoseView.
+export {
+  NativePoseTrackerNetBackend,
+  NATIVE_POSETRACKERNET_BACKEND_NAME,
+  isNativePoseTrackerNetBackend,
+} from './backends/posetrackernet/NativePoseTrackerNetBackend';
+export type {
+  NativePoseTrackerNetBackendOptions,
+  PoseTrackerNetNativeSetupInfo,
+  PoseTrackerNetNativeStats,
+} from './backends/posetrackernet/NativePoseTrackerNetBackend';
+export {
+  choosePoseTrackerNetBackend,
+  forgetPoseTrackerNetNativeSetup,
+  isPoseTrackerNetNativeAvailable,
+} from './backends/posetrackernet/nativeModule';
+export {
+  errorEventFromNative,
+  nativeSkeletonSpec,
+  poseFromNativePayload,
+  poseTrackerNetNativeVariant,
+} from './backends/posetrackernet/mapNative';
+export type {
+  NativeErrorKind,
+  NativeErrorPayload,
+  NativePosePayload,
+  NativeSetupPayload,
+  NativeSkeletonSpec,
+  NativeStatsPayload,
+  PoseTrackerNetNativeSetup,
+  PoseTrackerNetNativeVariant,
+} from './backends/posetrackernet/mapNative';
 
 // Apple Vision (iOS native builds, opt-in via preferredBackend: 'vision')
 export { VisionPoseBackend, VisionUnavailableError } from './backends/vision/VisionPoseBackend';
@@ -130,6 +182,7 @@ export type {
   GlCapabilities,
   InferenceRuntime,
   NativeDelegateLabel,
+  PoseTrackerNetDelegateLabel,
   TfjsFlagSnapshot,
   VisionDelegateLabel,
 } from './types/acceleration';

@@ -171,7 +171,35 @@ See [PRELOAD.md](./PRELOAD.md) for when those calls run (Provider mount does
 }
 ```
 
+MoveNet / BlazePose: 17 COCO keypoints. With `model: 'posetrackernet'` the
+list has 39 entries: the same 17 first (same names, order, fields and
+coordinates), then 22 more (`POSETRACKERNET_EXTRA_KEYPOINT_NAMES`). A
+PoseTrackerNet keypoint that is not shown (it appears from a score of 0.7 and stays down to 0.5) is sent with `score: 0`; the
+pose `score` is the mean over the 17 COCO points.
+
 Coordinates are normalized to the mirrored preview (front camera).
+
+### PoseTrackerNet on the native backend
+
+In a development or production build, `model: 'posetrackernet'` runs on the
+native backend (see [NATIVE_POSE_BACKENDS.md](./NATIVE_POSE_BACKENDS.md)). The
+events are the same as on the WebView path, so one handler serves both:
+
+| Event | Native backend |
+|---|---|
+| `keypoints` | same shape: 39 entries, the 17 COCO first, `x` / `y` normalized 0–1 over the displayed (cropped to fill) picture, mirrored for the front camera, `score: 0` when not shown (appears from 0.7, stays down to 0.5), pose `score` = mean over the 17. One per camera picture (about 30 per second). |
+| `initialization` | `loading_pose_model` ("loading pose model") when the camera view mounts, `accessing_webcam` ("accessing webcam") once the model is loaded, `ready` ("running") on the first pose |
+| `error` | no API key: `invalid_token`, same message as the WebView path. Key refused by the API: `invalid_token`. Quota: `quota_exceeded`. API or model file unreachable: `network`. Damaged file: `integrity_check_failed`. Model cannot run: `model_load_failed`. Camera (permission, hardware): `webview_error`, the code the WebView path gives for a camera failure. |
+| `quality_changed`, `performance_warning`, `warning` | never sent by this backend: it has no capture profile to downgrade. The native code chooses and adjusts its own set-up (network, threads). |
+| exercise events (`counter`, `angles`, `posture`, …) | unchanged: the movement engine receives the 17 keypoints |
+
+Which backend ran: `client.getBackend().name` (`'native-posetrackernet'` or
+`'webview-movenet'`), `client.getPoseModelInfo()?.backend` (`'native'` or
+`'webview'`), `client.getAcceleration()` (`'native-cpu'` on the native
+backend). The set-up chosen and the real rate are not events: read them on the
+backend (`getSetupInfo()`, `getStats()`, `setOnSetup`, `setOnStats`), or in
+the `onDiagnostic` lines (`PoseTrackerNet native set-up …`, `PoseTrackerNet
+native stats fps=… modelMs=…`, once a second).
 
 ---
 

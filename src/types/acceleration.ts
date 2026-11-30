@@ -21,8 +21,11 @@
  *                    pathologically slow — i.e. software rendering).
  * - 'unavailable':   no backend could run the model at all (fatal; the
  *                    client also reports status 'error').
+ * - 'native-cpu':    PoseTrackerNet native backend: the model runs natively
+ *                    on the phone's CPU (LiteRT / TensorFlow Lite, XNNPACK),
+ *                    by design and at the camera's rate. Not a fallback.
  */
-export type AccelerationState = 'unknown' | 'gpu' | 'cpu-fallback' | 'unavailable';
+export type AccelerationState = 'unknown' | 'gpu' | 'cpu-fallback' | 'unavailable' | 'native-cpu';
 
 /** Raw GL context facts, gathered best-effort after backend init. */
 export interface GlCapabilities {
@@ -57,13 +60,19 @@ export type TfjsFlagSnapshot = Record<string, boolean | number | string | null>;
  *              the SDK's base runtime, offline, same stack as the
  *              PoseTracker WebView product.
  * - 'vision':  Apple Vision (`VNDetectHumanBodyPoseRequest`) — iOS only.
+ * - 'native':  PoseTrackerNet native backend (`model: 'posetrackernet'` in a
+ *              development or production build): native camera + LiteRT /
+ *              TensorFlow Lite on the CPU. See docs/NATIVE_POSE_BACKENDS.md.
  */
-export type InferenceRuntime = 'webview' | 'vision';
+export type InferenceRuntime = 'webview' | 'vision' | 'native';
 
 /** Native accelerator label (Apple Vision). */
 export type VisionDelegateLabel = 'apple-vision';
 
-export type NativeDelegateLabel = VisionDelegateLabel;
+/** Native accelerator label of the PoseTrackerNet native backend (CPU through XNNPACK). */
+export type PoseTrackerNetDelegateLabel = 'xnnpack';
+
+export type NativeDelegateLabel = VisionDelegateLabel | PoseTrackerNetDelegateLabel;
 
 export interface AccelerationDiagnostics {
   state: AccelerationState;
