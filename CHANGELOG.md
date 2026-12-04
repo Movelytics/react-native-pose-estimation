@@ -6,6 +6,12 @@ will be documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 Versions follow [SemVer](https://semver.org/).
 
+## [0.3.10] — 2026-12-04
+
+### Changed
+
+- PoseTrackerNet: the smoothing follows moving joints more closely. The keypoints were late on a limb in motion; the lateness is about halved, and a keypoint at rest is as steady as before (speed gain of the smoother 80 instead of 20). Nothing to change in an app. MoveNet is unchanged. Same setting in the WebView and on the native backend.
+
 ## [0.3.9] — 2026-12-01
 
 ### Added

@@ -8,5 +8,5 @@ ext.posetrackernetCore = [
   cmake     : '3.22.1',
   compileSdk: 36,
   minSdk    : 24,
-  commit    : 'dbec0cb61374ae11613dfb5039e1a91af8675e5a',
+  commit    : '6ea018dcea3d672a24e68fd3512424c319f629ec',
 ]

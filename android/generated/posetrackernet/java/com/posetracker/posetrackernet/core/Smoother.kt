@@ -15,7 +15,7 @@ internal class Smoother(
   /** Hz: how fast a keypoint at rest follows its measurements. Lower = steadier, and later. */
   private val restHz: Double = 0.8,
   /** Hz added per unit of speed, the speed counted in sides of the model's square per second. */
-  private val speedGain: Double = 20.0,
+  private val speedGain: Double = 80.0,
   /** Speed under which a keypoint counts as at rest: the tremor reads as a small speed by itself. */
   private val speedFloor: Double = 0.1,
   /** Hz: smoothing of the speed estimate itself. */

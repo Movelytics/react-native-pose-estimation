@@ -9,7 +9,7 @@ import Foundation
 public final class Smoother {
   public struct Settings {
     public var restHz = 0.8
-    public var speedGain = 20.0
+    public var speedGain = 80.0
     public var speedFloor = 0.1
     public var speedHz = 1.0
     public init() {}
